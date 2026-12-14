@@ -1,0 +1,47 @@
+name: Prepare recorder draft
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    if: github.ref == 'refs/heads/dev'
+    uses: ./.github/workflows/qualification.yml
+  draft:
+    needs: qualify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: verified-package
+          path: build
+      - name: Verify the qualified archive
+        run: |
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          # An existing tag would override --target when creating a draft.
+          existing=$(git ls-remote --tags origin "refs/tags/v$version")
+          if [[ -n "$existing" ]]; then
+            echo "v$version already exists. Choose an unreleased version."
+            exit 1
+          fi
+          cd "build/$version"
+          sha256sum -c checksums.txt
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: build/*/*.zip
+      - name: Stage the verified bytes for manual review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat VERSION)
+          gh release create "v$version" --target "$GITHUB_SHA" --draft --prerelease \
+            --title "HermRetro Recorder $version" --generate-notes "build/$version/"*

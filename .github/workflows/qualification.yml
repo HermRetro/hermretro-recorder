@@ -1,0 +1,45 @@
+name: Recorder qualification
+on:
+  workflow_dispatch:
+  workflow_call:
+  schedule:
+    - cron: '21 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+  qualify:
+    needs: checks
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check universal build repeatability
+        run: node tools/package.mjs
+      - name: Run generated encoder trials sequentially
+        run: |
+          mkdir reports
+          node tools/benchmark.mjs encoders > reports/encoders.json
+          node tools/benchmark.mjs suite > reports/quality.jsonl
+          node tools/benchmark.mjs endurance > reports/endurance.jsonl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: qualification
+          path: reports/
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-package
+          path: build/
+          if-no-files-found: error
+          retention-days: 7
