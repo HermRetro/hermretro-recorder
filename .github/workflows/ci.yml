@@ -1,0 +1,59 @@
+name: Recorder CI
+on:
+  pull_request:
+    branches: [dev]
+  push:
+    branches: [dev]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check source and compatibility pin
+        id: source
+        shell: bash
+        run: |
+          revision=$(cat HERMRETRO_REVISION)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          git show --check --format= HEAD
+          git ls-files -z '*.mjs' | xargs -0 -n1 node --check
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: runner.os == 'macOS'
+        with:
+          repository: ThePickle31/hermretro
+          ref: ${{ steps.source.outputs.revision }}
+          path: .hermretro
+          persist-credentials: false
+      - name: Prepare the real HermRetro client
+        if: runner.os == 'macOS'
+        run: |
+          test "$(git -C .hermretro rev-parse HEAD)" = "$(cat HERMRETRO_REVISION)"
+          npm ci --prefix .hermretro/tools/npm --ignore-scripts --no-audit --no-fund
+      - run: node tools/check.mjs
+
+  gate:
+    name: All checks pass
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.test.result }}" = success
