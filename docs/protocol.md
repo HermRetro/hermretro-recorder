@@ -54,5 +54,5 @@ at fixed positions and require exact sample counts, partial receipts and zero en
 
 A stalled input, interruption or selected device change shuts down both inputs. A readable interrupted MP4
 gets a partial receipt for recovery. Shutdown joins outstanding encoder work before reporting release.
-No hardware is opened by the automated suite. Live comparison, both Mac architectures and full-duration
-capture remain required before changing which helper ships.
+No hardware is opened by the automated suite. Live comparison and full-duration capture on Apple Silicon
+remain required before changing which helper ships.

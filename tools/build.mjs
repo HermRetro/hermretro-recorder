@@ -10,7 +10,9 @@ const fixture = fileURLToPath(new URL("../tests/synthetic/", import.meta.url));
 const src = fileURLToPath(new URL("../src/core/", import.meta.url));
 const run = promisify(execFile);
 
-export async function build(folder, universal, target = "synthetic") {
+const macTarget = "arm64-apple-macosx13.0";
+
+export async function build(folder, target = "synthetic") {
   await mkdir(folder);
   const sources = (await readdir(src)).filter((file) => file.endsWith(".swift")).sort();
   for (const file of sources) await copyFile(path.join(src, file), path.join(folder, file));
@@ -51,20 +53,13 @@ export async function build(folder, universal, target = "synthetic") {
   if (target === "acceleratedSynthetic") await add(bench, ["RecordingScenes.swift"]);
   if (entry === bench) await add(fixture, ["Tone.swift"]);
   await add(entry, (await readdir(entry)).sort().filter((file) => file.endsWith(".swift") && file !== "Decode.swift"));
-  const host = process.arch === "arm64" ? "arm64" : "x86_64";
-  const architectures = universal ? ["arm64", "x86_64"] : [host];
   const executable = path.join(folder, "capture");
-  for (const arch of architectures) {
-    await run("xcrun", [
-      "swiftc", "-O", "-whole-module-optimization", "-module-name", "Capture",
-      "-target", arch + "-apple-macosx13.0", ...sources, ...flags, "-o", universal ? arch : "capture",
-    ], { cwd: folder, timeout: 90000 });
-  }
-  if (universal) {
-    await run("xcrun", ["lipo", "-create", ...architectures, "-output", "capture"], { cwd: folder });
-    const { stdout } = await run("xcrun", ["lipo", "-archs", executable]);
-    assert.deepEqual(stdout.trim().split(/\s+/).sort(), architectures);
-  }
+  await run("xcrun", [
+    "swiftc", "-O", "-whole-module-optimization", "-module-name", "Capture",
+    "-target", macTarget, ...sources, ...flags, "-o", "capture",
+  ], { cwd: folder, timeout: 90000 });
+  const { stdout } = await run("xcrun", ["lipo", "-archs", executable]);
+  assert.equal(stdout.trim(), "arm64");
   const sha256 = createHash("sha256").update(await readFile(executable)).digest("hex");
   return { executable, sha256 };
 }
@@ -74,8 +69,7 @@ export async function inspector(folder) {
   const source = fileURLToPath(new URL("./InspectCapture.swift", import.meta.url));
   const sync = path.join(fixture, "../replay/LabSync.swift");
   const reader = path.join(fixture, "../benchmark/TrackReader.swift");
-  const arch = process.arch === "arm64" ? "arm64" : "x86_64";
-  await run("xcrun", ["swiftc", "-target", arch + "-apple-macosx13.0", "-parse-as-library", "-O", source, sync, reader, "-o", executable],
+  await run("xcrun", ["swiftc", "-target", macTarget, "-parse-as-library", "-O", source, sync, reader, "-o", executable],
     { timeout: 90000 });
   return async (filename, mode, signal) => {
     const { stdout } = await run(executable, [filename, mode], { timeout: 180000, maxBuffer: 65536, signal });
@@ -85,7 +79,7 @@ export async function inspector(folder) {
 
 export async function decoder(folder) {
   const executable = path.join(folder, "decode");
-  await run("xcrun", ["swiftc", "-target", (process.arch === "arm64" ? "arm64" : "x86_64") + "-apple-macosx13.0", "-parse-as-library", path.join(fixture, "Decode.swift"), "-o", executable],
+  await run("xcrun", ["swiftc", "-target", macTarget, "-parse-as-library", path.join(fixture, "Decode.swift"), "-o", executable],
     { timeout: 90000 });
   return (filename, count, audio = false) =>
     run(executable, [filename, String(count), audio ? "audio" : "silent"], { timeout: 15000 });

@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check universal build repeatability
+      - name: Check arm64 build repeatability
         run: node tools/package.mjs
       - name: Run generated encoder trials sequentially
         run: |

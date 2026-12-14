@@ -282,25 +282,25 @@ test("Swift helper speaks v1 over stdio and encodes the selected synthetic strea
       await rm(root, { recursive: true, force: true });
     }
   });
-  const universal = process.env.HERMRETRO_CAPTURE_REPRO === "1";
+  const repeatBuild = process.env.HERMRETRO_CAPTURE_REPRO === "1";
   // Only the generated targets enter a capture session.
   const version = (await readFile(new URL("../VERSION", import.meta.url), "utf8")).trim();
   for (const target of ["hardware", "accelerated"]) {
-    const hardware = await build(path.join(root, target), universal, target);
+    const hardware = await build(path.join(root, target), target);
     const identity = spawnSync(hardware.executable, ["--version"], { encoding: "utf8", timeout: 5000 });
     assert.equal(identity.status, 0, identity.stderr);
     assert.equal(identity.stdout.trim(), `hermretro-recorder ${version} (protocol 1)`);
-    if (universal) {
-      const again = await build(path.join(root, target + "-rebuild"), true, target);
+    if (repeatBuild) {
+      const again = await build(path.join(root, target + "-rebuild"), target);
       assert.equal(again.sha256, hardware.sha256);
       t.diagnostic("Matching " + target + " build SHA-256 " + hardware.sha256);
     }
   }
-  const binary = await build(path.join(root, "first"), universal);
-  if (universal) {
-    const second = await build(path.join(root, "second"), true);
+  const binary = await build(path.join(root, "first"));
+  if (repeatBuild) {
+    const second = await build(path.join(root, "second"));
     assert.equal(second.sha256, binary.sha256);
-    t.diagnostic("Matching universal SHA-256 " + binary.sha256);
+    t.diagnostic("Matching arm64 SHA-256 " + binary.sha256);
   }
   for (const input of ["x".repeat(8192), "{}", "{broken}\n"]) {
     const child = spawnSync(binary.executable, ["--stdio"], { input, encoding: "utf8", timeout: 5000 });
@@ -312,7 +312,7 @@ test("Swift helper speaks v1 over stdio and encodes the selected synthetic strea
   await interruptionChecks(binary, helpers, decode);
   const inspect = await inspector(root);
   await t.test("Accelerate handles packed footage and rejects fallback as qualification evidence", async () => {
-    const generated = await build(path.join(root, "packed"), false, "acceleratedSynthetic");
+    const generated = await build(path.join(root, "packed"), "acceleratedSynthetic");
     await acceleratedChecks(generated, helpers, inspect);
   });
   await t.test("a clean size stop publishes one downloadable, synchronized MP4", (t) => limitCheck(t, binary, decode));
