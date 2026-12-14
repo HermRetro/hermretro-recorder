@@ -60,7 +60,7 @@ function invoke(file, args, timeout = 30000) {
 before(async () => {
   if (macOnly.skip) return;
   root = await mkdtemp(path.join(os.tmpdir(), "hr-offline-"));
-  executable = (await build(path.join(root, "offline"), false, "replay")).executable;
+  executable = (await build(path.join(root, "offline"), "replay")).executable;
   tuned = await withArchive(root, async (file) => {
     await invoke(file, ["--fixture"]);
     return JSON.parse(await invoke(file, ["12", "1000", "60", "4000000", "auto"]));
@@ -174,7 +174,6 @@ test("all six encoder trials preserve the reference pixels, timestamps and seek 
     await withArchive(root, async (file) => {
       const run = (...args) => invoke(file, args);
       await run("--fixture");
-      // Six sequential encodes, decodes and seek checks exceed 60 s on Intel CI.
       const sweep = JSON.parse(await invoke(file, ["12", "1000", "--encoders"], 100000));
       assert.equal(sweep.source, "archive");
       assert.equal(sweep.inputSHA256, tuned.inputSHA256);

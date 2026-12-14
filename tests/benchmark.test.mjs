@@ -46,7 +46,7 @@ test("size and fidelity deltas require matching complete recordings", () => {
 test("integer scaling preserves pixels and padding and verification cleans up its movie", { skip: process.platform !== "darwin" }, async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "hr-scaler-"));
   try {
-    const { executable } = await build(path.join(root, "build"), false, "benchmark");
+    const { executable } = await build(path.join(root, "build"), "benchmark");
     const run = promisify(execFile);
     const link = path.join(root, "link");
     await symlink(root, link);

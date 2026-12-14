@@ -12,15 +12,15 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const version = (await readFile(path.join(root, "VERSION"), "utf8")).trim();
 assert.match(version, /^\d+\.\d+\.\d+$/);
 const name = "hermretro-recorder";
-const archive = `${name}-${version}-macos-universal.zip`;
+const archive = `${name}-${version}-macos-arm64.zip`;
 const output = path.join(root, "build", version);
 const scratch = await mkdtemp(path.join(os.tmpdir(), "recorder-package-"));
 const digest = async (file) => createHash("sha256").update(await readFile(file)).digest("hex");
 
 try {
-  const first = await build(path.join(scratch, "first"), true, "hardware");
-  const second = await build(path.join(scratch, "second"), true, "hardware");
-  assert.equal(first.sha256, second.sha256, "Universal builds differ");
+  const first = await build(path.join(scratch, "first"), "hardware");
+  const second = await build(path.join(scratch, "second"), "hardware");
+  assert.equal(first.sha256, second.sha256, "arm64 builds differ");
   const zip = path.join(scratch, archive);
   await copyFile(first.executable, path.join(scratch, name));
   const licenses = ["LICENSE", "ENGINE-LICENSE"];
@@ -37,7 +37,7 @@ try {
   const identity = execFileSync(binary, ["--version"], { encoding: "utf8", timeout: 5000 });
   assert.equal(identity.trim(), `${name} ${version} (protocol 1)`);
   const sha256 = await digest(zip);
-  const metadata = { name, version, protocolVersion: 1, architectures: ["arm64", "x86_64"],
+  const metadata = { name, version, protocolVersion: 1, architectures: ["arm64"],
     minimumMacOS: "13.0", archive, sha256, executableSHA256: first.sha256 };
   await mkdir(path.dirname(output), { recursive: true });
   await mkdir(output);

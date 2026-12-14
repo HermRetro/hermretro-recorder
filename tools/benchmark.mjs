@@ -55,7 +55,7 @@ export function compare(reports) {
 // Reuse the same anonymous descriptor and offline target as matched replay.
 // A fresh process per profile isolates counters and bounds the trial lifetime.
 async function profile(root, options, encoders) {
-  const { executable } = await build(path.join(root, "build"), false, "replay");
+  const { executable } = await build(path.join(root, "build"), "replay");
   return withArchive(root, (file) => withMovies(root, (movieEnv) => {
     const output = execFileSync(executable, ["--mixed", ...(encoders ? ["--encoders"] : options)], {
       stdio: ["ignore", "pipe", "inherit", file.fd], env: { ...movieEnv, PATH: "/usr/bin:/bin" },
@@ -74,7 +74,7 @@ export async function benchmark(mode, emit, options = []) {
   const root = await mkdtemp(path.join(os.tmpdir(), "hr-pixel-bench-"));
   try {
     if (offline) return emit(await profile(root, options, encoders));
-    const { executable } = await build(path.join(root, "build"), false, "benchmark");
+    const { executable } = await build(path.join(root, "build"), "benchmark");
     for (const [scene, width, format, seconds] of plan) {
       const names = ["coreImage", "integer"];
       if (format === "2vuy") names.push("vImage");
