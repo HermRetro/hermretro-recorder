@@ -27,6 +27,12 @@ jobs:
         run: |
           version=$(cat VERSION)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          # An existing tag would override --target when creating a draft.
+          existing=$(git ls-remote --tags origin "refs/tags/v$version")
+          if [[ -n "$existing" ]]; then
+            echo "v$version already exists. Choose an unreleased version."
+            exit 1
+          fi
           cd "build/$version"
           sha256sum -c checksums.txt
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6

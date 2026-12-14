@@ -28,7 +28,8 @@ The engine checks session identity and nondecreasing state sequence on replies a
 
 ## Development hardware target
 
-The separate `src/hardware/` entry point embeds the macOS usage descriptions. The harness checks the version before any device discovery. Only an explicit request can prompt for access. Discovery matches the
+HermRetro still ships the original ModRetro helper. This companion is a development candidate.
+Its `src/hardware/` entry point embeds the macOS usage descriptions. The harness checks the version before any device discovery. Only an explicit request can prompt for access. Discovery matches the
 Chromatic player and the UVC location, vendor and product against IOKit. Unsupported identifier layouts
 are omitted. Audio requires either one linked USB input or a unique driver ID
 derived from the same registry node's product, serial and USB audio streaming interface. Duplicate
@@ -36,7 +37,7 @@ identities and missing links with no matching driver ID leave Video Only availab
 still match the original USB registry instance. Real device mappings require manual verification.
 
 The viewer defaults to paired USB audio on macOS. Video Only omits microphone authorization and audio
-selection. The shipped helper remains pinned. The hardware target prefers 320 × 288 at the same frame rate and also accepts 160 × 144 video and
+selection. The hardware target prefers 320 × 288 at the same frame rate and also accepts 160 × 144 video and
 optional PCM samples from one AVFoundation session. The preview keeps one pending sample. The recording
 worker holds up to twelve pending samples. Before the first video timestamp the writer can retain
 another twelve audio packets for alignment. The worker reads the current file size every 15 video frames
