@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.hermretro.capture</string>
+    <key>NSCameraUsageDescription</key>
+    <string>View and record video from your selected Chromatic.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Record USB audio from your selected Chromatic.</string>
+</dict>
+</plist>
