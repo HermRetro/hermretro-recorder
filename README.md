@@ -1,6 +1,6 @@
 # HermRetro Recorder
 
-macOS capture companion for [HermRetro](https://github.com/ThePickle31/hermretro).
+macOS capture companion for [HermRetro](https://github.com/HermRetro/hermretro).
 HermRetro owns the controls, approvals, preview and saved recordings. This process
 handles Chromatic USB video, optional paired audio, PNG screenshots and H.264/AAC
 recording. It exits with the session. HermRetro still ships its existing helper.
@@ -25,7 +25,7 @@ The Mac tests need the actual client and its locked JavaScript dependencies.
 From the recorder root, prepare the consumer once and run the suite.
 
 ```sh
-git clone --no-checkout https://github.com/ThePickle31/hermretro.git .hermretro
+git clone --no-checkout https://github.com/HermRetro/hermretro.git .hermretro
 git -C .hermretro checkout --detach "$(cat HERMRETRO_REVISION)"
 npm ci --prefix .hermretro/tools/npm --ignore-scripts
 node tools/check.mjs
@@ -46,11 +46,11 @@ repeats qualification on the selected commit, attests the zip and stages a draft
 prerelease. Verify provenance against that commit before distribution.
 
 ```sh
-gh attestation verify ARCHIVE --repo ThePickle31/hermretro-recorder --source-digest COMMIT
+gh attestation verify ARCHIVE --repo HermRetro/hermretro-recorder --source-digest COMMIT
 ```
 
 The development builds have no Developer ID signing or notarization. Hardware
 parity and ten-minute endurance remain open. A draft does not change HermRetro.
 
-Extracted from [HermRetro b7ec25f](https://github.com/ThePickle31/hermretro/tree/b7ec25f27f87392f736b87f68cb4cb1f97314ab9).
+Extracted from [HermRetro b7ec25f](https://github.com/HermRetro/hermretro/tree/b7ec25f27f87392f736b87f68cb4cb1f97314ab9).
 See [LICENSE](LICENSE) and [upstream engine attribution](ENGINE-LICENSE).
